@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-10
+
 ### Added
 - `orchestrate` plugin: one session orchestrates sub-sessions across projects in three modes (sweep, build, housekeep), with a fixed worker brief and report, a proposal rule for workers starting their own sub-sessions, and merges and releases kept with the orchestrator and the owner. Reads each project's own instructions, which override it.
 
@@ -67,6 +69,7 @@ Initial release.
 - README documentation covering each skill/command, the workflow rationale, installation, and versioning.
 - MIT license.
 
+[3.1.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v3.1.0
 [3.0.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v3.0.0
 [2.0.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v2.0.0
 [1.2.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v1.2.0
