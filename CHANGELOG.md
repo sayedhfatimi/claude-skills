@@ -6,6 +6,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-10
+
+### Fixed
+- Marketplace entries now set `displayName` to each plugin's kebab-case name, so Claude shows `audit-plan` rather than a title-cased "Audit Plan". No plugin's contents or version changed.
+
 ## [3.1.0] - 2026-12-10
 
 ### Added
@@ -69,6 +74,7 @@ Initial release.
 - README documentation covering each skill/command, the workflow rationale, installation, and versioning.
 - MIT license.
 
+[3.1.1]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v3.1.1
 [3.1.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v3.1.0
 [3.0.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v3.0.0
 [2.0.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v2.0.0
