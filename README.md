@@ -27,6 +27,9 @@ claude-skills/
     refactor-pass/
       .claude-plugin/plugin.json
       skills/refactor-pass/SKILL.md
+    orchestrate/
+      .claude-plugin/plugin.json
+      skills/orchestrate/SKILL.md
 ```
 
 ## Plugins
@@ -73,6 +76,10 @@ A general-purpose development skill — language- and stack-agnostic, usable on 
 
 The structural-cleanup entry point, for kicking off a refactor or cleanup sprint rather than building a feature. It is a read-only, stack-agnostic pass that surveys the whole project, then works through each concern category in depth — file and folder organisation, variable/function/type naming conventions, function consolidation and decomposition, type organisation, import boundaries, and dead code — and emits a single categorised `REFACTOR_PLAN.md` at the project root, complete with a priority matrix ranking each change by effort and impact. It modifies nothing but that one plan file; you review it, prune anything out of scope, and then drive the changes. Trigger it by asking Claude for a refactor pass, to "audit the codebase" or to "review naming conventions".
 
+### `orchestrate`
+
+Turns one session into an orchestrator of sub-sessions (or subagents) across one or more projects, so a long hand-typed opening prompt becomes one line: `/orchestrate <mode> <project…>`, plus any notes for that day. Three modes: **sweep** closes open issues, **build** implements an approved spec (plan, `audit-plan`, then test-first tasks), and **housekeep** reconciles issue trackers with the code, piloting one project before the rest. The orchestrator works with you and keeps every decision, merge and release; workers get one fixed brief shape (scope, what they may decide, the rule for starting sub-sessions, what they must never do) and hand back one fixed report shape with evidence per item. It is stack- and tracker-agnostic: it reads each project's own `CLAUDE.md` to find the tracker, plan location and release procedure, and those instructions override it. Works best with a brainstorming skill (e.g. superpowers) and `audit-plan` installed; without them it does the same steps inline.
+
 ## Installation
 
 Add this repo as a plugin marketplace, then install the plugins you want from it:
@@ -85,6 +92,7 @@ Add this repo as a plugin marketplace, then install the plugins you want from it
   /plugin install imagegen@claude-skills
   /plugin install audit-plan@claude-skills
   /plugin install refactor-pass@claude-skills
+  /plugin install orchestrate@claude-skills
   ```
 
 Bump a plugin's `version` in its `plugin.json` whenever you change it, so every client sees it as an update.

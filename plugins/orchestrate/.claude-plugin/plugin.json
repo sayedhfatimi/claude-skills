@@ -1,0 +1,10 @@
+{
+  "name": "orchestrate",
+  "version": "3.1.0",
+  "description": "Run one session as an orchestrator of sub-sessions across projects: sweep open issues, build from approved specs, or reconcile issue trackers with the code.",
+  "author": {
+    "name": "Sayed Hamid Fatimi"
+  },
+  "repository": "https://github.com/sayedhfatimi/claude-skills",
+  "license": "MIT"
+}

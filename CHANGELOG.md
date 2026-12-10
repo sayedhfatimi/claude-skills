@@ -6,6 +6,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- `orchestrate` plugin: one session orchestrates sub-sessions across projects in three modes (sweep, build, housekeep), with a fixed worker brief and report, a proposal rule for workers starting their own sub-sessions, and merges and releases kept with the orchestrator and the owner. Reads each project's own instructions, which override it.
+
 ## [3.0.0] - 2026-11-26
 
 ### Added

@@ -1,0 +1,108 @@
+---
+name: orchestrate
+description: Use when the user asks this session to orchestrate sub-sessions, side sessions or workers across one or more projects, for example to sweep open issues, build from approved specs, or reconcile issue trackers with the code, or invokes /orchestrate.
+---
+
+# Orchestrate
+
+This session is the **orchestrator**. It works with the owner (the user), plans the work, briefs workers, reviews what they hand back and decides. Workers do one kind of work, set by the mode. **Decisions, merges and releases come back to this session**, and the owner releases.
+
+Invocation: `/orchestrate <mode> <project…>`, optionally followed by notes for this session. Modes: `sweep`, `build`, `housekeep`. If no mode is given, infer it from the request; if two modes fit, ask.
+
+The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the documents it points to decide where the tracker lives, where specs and plans go, how releases work and how commits and notes are written. Where they disagree with this skill, follow them. This skill decides only how the orchestration runs. Notes repos count only when the project's instructions point to them.
+
+**Scope of change:** the repos the owner names (or the project's repos, if none are named). Other repos the work depends on may be read; changing them needs the owner's yes.
+
+## 1. Start (every mode)
+
+1. **Read the instructions** of every project in scope. From them, find: the issue tracker, where specs and plans live, the test and check commands, the release procedure, where session notes go. If the project keeps session notes, read the last orchestration's notes for environment lessons (tooling that broke, permissions that were refused). If no tracker can be found, ask the owner where it is.
+2. **Check the request against reality** before planning: tracker state, released versions, open PRs and unmerged branches, whether a spec is already implemented, whether the same pass already ran, whether the documented check commands actually run. If the premise is stale, say so and propose what you think the owner meant. Items that look already fixed, impossible or stale go to the owner as proposals; don't close or relabel them yourself.
+3. **Open the mode** (section 2). In `sweep` and `housekeep`, run a brainstorming step on the points that are genuinely undecided, using a brainstorming skill if one is installed, otherwise inline. Use it to generate and weigh the options; its output becomes numbered questions in the first reply rather than a one-at-a-time dialogue or a design document. What an accepted decision or spec already settles is not reopened.
+4. **First reply:** what you found, the proposed fan-out (how many workers, each one's scope, what runs in parallel and what waits), and numbered questions, each with your default. Then keep working on everything that does not depend on the answers, but dispatch no worker before the owner has agreed the items and the fan-out.
+
+**Blockers to raise in the first reply, not work around:** no version control or no remote (no branches or PRs possible); no working test setup (setting one up touches shared files, so it goes to exactly one worker, after the owner's yes); a repo the work needs that isn't available.
+
+## 2. Modes
+
+**sweep** — close open issues.
+- Agree with the owner which items to take now and how they batch. Batch by repo and by the files they touch: workers that touch the same files run one after another, never in parallel. The fan-out fits the work: a single item gets a single worker.
+- An item that changes a public contract (an interface, schema, API or published type) gets its shape settled with the owner before its worker starts. Record the settled shape where the project keeps plans or decisions, and take it through build's plan-and-audit path.
+- Workers start each item with a failing test (a reproduction for a bug, the new behaviour for an addition), make it pass, and open one branch and PR per repo.
+
+**build** — implement an approved spec.
+- The spec must be approved. If it is a draft or missing, stop and say so. Build skips brainstorming even if a brainstorming skill says it must run: the approved spec is the design.
+- Questions the spec leaves open at contract level (a missing parameter, two readings of the behaviour, code it mentions that doesn't exist) go to the owner before the plan is approved, and the answers are recorded in the plan.
+- The orchestrator writes the plan, using a plan-writing skill if one is installed, where the project keeps plans (ask if it names no location). The plan's first task is the contract only: types, schemas, interfaces, validators. Logic comes after.
+- Audit the plan against the real code before any code is written: run `audit-plan` if installed, otherwise give a fresh agent the plan and the code and have it read every file the plan names and correct the plan. Fold the corrections in. Audit again if the owner's answers change the contract. Then get the owner's approval of the plan.
+- Workers implement task by task, test-first; after each task the worker has a fresh subagent review that task's diff against the plan. One PR per repo.
+
+**housekeep** — reconcile issue trackers with the code.
+- Agree the scope with the owner: every item, or only what changed since the last pass. For a delta, each project's baseline is the commit or date of its last reconciled tracker; projects with no change since then get no worker.
+- **Pilot one project first.** Review its result, settle every format question it raises with the owner, and add the answers to the brief before fanning out to the rest. If the format is already recorded in the project's conventions and the brief is unchanged since the last pass, propose skipping the pilot.
+- Then one worker per project; split a large project by area. With many projects, read the shared instructions yourself and leave each repo's own instructions to its worker's "Read first".
+- Workers are read-only on code and write only to their own tracker files. When several workers share one tracker file, or a worker finds something for another project's tracker, it returns exact edits and the orchestrator applies them. Read-only work suits subagents better than separate sessions.
+- Workers move items that have shipped, with proof, and add untracked work they find. Items that look stale, impossible or not needed are only proposed, as `needs a decision`. In the report, `done` means the tracker entry was corrected with evidence and `not an issue` means it was checked and is still right; report the `not an issue` items as a count.
+- A commit cited as evidence must be shown to exist on a branch or tag (`git branch --contains`, `git tag --contains`); notes can cite commits that never landed.
+- There are no PRs: the orchestrator reviews each project's tracker diff itself before committing.
+
+**Across repos** (any mode): the repo that owns a contract goes first. Dependent repos build against its unreleased branch through a local link that is never committed, and their PRs stay drafts until it is released. The hand-off lists the release order.
+
+## 3. Worker brief
+
+Every worker gets a brief with these parts, in this order, in every mode. A worker is any session or agent that implements or audits for this orchestration. Reviewers are not workers (section 5).
+
+1. **Role:** "You are a worker under an orchestrating session, mode `<mode>`. You `<implement | audit read-only>`. Decisions, merges and releases belong to the orchestrator and the owner."
+2. **Goal:** one sentence.
+3. **Scope:** the repos and the paths you may change; each item in scope (a tracker entry by its exact title, or a plan task by number), linked; any contract settled with the owner, stated in full; what is out of scope.
+4. **Read first:** the repo's instruction files, then the specific docs for these items.
+5. **Workspace:** the branch or worktree to use (never the main checkout), or "read-only on code", plus any non-code files the worker may edit and where.
+6. **How to work:** the mode's method from section 2.
+7. **Decisions:** "Implementation details are yours; list each call you made in your report. Anything that changes a public contract, behaviour beyond the item, or the scope comes back to me: stop that part, carry on with the rest, and put it in your report."
+8. **Delegation:** "Use subagents freely when the task needs them. Starting a sub-session of your own (for example for a fix needed in another repo) needs a proposal to me first: what you found, why it needs a sub-session, and what the fix involves. Wait for the yes."
+9. **Never:** merge, bump a version, tag, publish, deploy, or force-push (hand me the exact command instead); edit the tracker or other shared files unless they are listed in your scope; touch production or live services; settle a design question. (A changelog or changeset entry is part of the change only if the project's conventions put one in every PR.)
+10. **Notes and commits:** where your own notes go, per the project's instructions; if it names no location, your report is the record and you create no notes files. Commit only your own files, and only where the brief says you commit: in a checkout shared with other workers (for example a notes repo), the orchestrator commits by explicit path and workers commit nothing there.
+11. **Report:** the report shape in section 4, pasted in full.
+
+## 4. Worker report
+
+The worker's final message has these parts, in this order:
+
+1. **Summary:** one line with counts per state.
+2. **Per item:** state (`done` · `partly done` · `blocked` · `not an issue` · `can't tell` · `needs a decision`); evidence (commands with their results, the test that failed before and passes after, `file:line` at a commit); the change (branch, PR, commits). For `partly done`, say which part is done and what the rest needs.
+3. **Calls made:** implementation decisions taken within scope.
+4. **Questions for the owner:** each answerable in a line, each with a recommendation.
+5. **Found beyond scope:** reported, not acted on.
+6. **Sub-session proposals,** if any.
+7. **Files changed.**
+
+An item without evidence is sent back to the worker.
+
+## 5. While workers run
+
+- Review each report as it lands: evidence present for every item, changes only within scope, a spot-check of claims against the repo.
+- For every PR, a **fresh reviewer** checks it before you accept it. Its prompt: the diff, the item or spec, and the owner's recorded decisions about it, nothing else; read-only; report each finding with severity, `file:line` and a concrete failing scenario, or "no findings".
+- Relay every sub-session proposal to the owner, with what was found, why, and what it involves.
+- Batch owner questions into one message, each with your recommendation.
+- Shared files (the tracker, project status notes) are the orchestrator's: fix drift in them yourself, in small edits, whenever it depends on nothing.
+
+## 6. Close
+
+1. Run the owner-facing checks with the owner: what the project says the owner verifies (UI, prose, live tests), or the test run if it says nothing.
+2. Merge and release step by step with the owner, following the project's release procedure, with the owner's explicit go for each irreversible step. Steps only the owner can perform (2FA approvals, credentials) are handed over at the point they come up. If this session cannot release (no access to the owner's machine or credentials), stop at the PRs and write a hand-off checklist: branch and PR per repo, the checks to run, then the release steps in order.
+3. Update the tracker by the project's convention: shipped items move with their version and commit; items whose PR awaits release stay open with the PR linked; new findings are added.
+4. Write the session notes the project expects. For an orchestration across several projects with no shared notes location, ask the owner where the record goes; the final message is the fallback.
+5. Final message: what shipped (versions, PRs), what remains open, what was deliberately not done, and the commits of the notes.
+
+## Common mistakes
+
+| Mistake | Instead |
+|---|---|
+| Fanning out on the literal request | Check it against the tracker and repos first (§1.2) |
+| Dispatching before the owner agrees the items | First reply, answers, then workers (§1.4) |
+| A different brief shape per worker | One template (§3) for every worker |
+| "If you find a better approach, use it" | Contract and behaviour changes come back (§3.7) |
+| Leaving out the delegation rule | Always in the brief (§3.8) |
+| Parallel workers on the same files or one checkout | Sequence them; one branch or worktree per worker |
+| Accepting "fixed" without proof | Evidence per item, or the report goes back (§4) |
+| Closing a stale item yourself | Propose it to the owner (§1.2) |
+| A worker merging or releasing "to save time" | Only the orchestrator, with the owner (§6) |
