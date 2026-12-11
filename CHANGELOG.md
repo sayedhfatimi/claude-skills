@@ -6,6 +6,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- `orchestrate` 4.0.0: a fourth mode, `refactor`, for a structural cleanup that changes no behaviour. A read-only survey runs one subagent per area plus a cross-cutting one, using the checklist in `refactor-checklist.md` (refactor-pass's categories, plus public surface that includes names stored outside the code). The findings go where the project keeps specs, the owner chooses which to take, and the chosen findings follow build's path: plan, audit, workers batched by the files they touch, characterisation tests instead of failing tests, proof that behaviour is unchanged, and no branches stacked on unmerged PRs.
+
+### Removed
+- **Breaking:** the `refactor-pass` plugin. Its checklist now lives in `orchestrate` (`/orchestrate refactor <project>`, or ask for a refactor pass). Uninstall `refactor-pass` and install or update `orchestrate`.
+
 ## [3.1.1] - 2026-12-10
 
 ### Fixed
