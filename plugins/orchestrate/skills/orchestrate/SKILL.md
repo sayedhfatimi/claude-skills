@@ -1,13 +1,13 @@
 ---
 name: orchestrate
-description: Use when the user asks this session to orchestrate sub-sessions, side sessions or workers across one or more projects, for example to sweep open issues, build from approved specs, or reconcile issue trackers with the code, or invokes /orchestrate.
+description: Use when the user asks this session to orchestrate sub-sessions, side sessions or workers across one or more projects, for example to sweep open issues, build from approved specs, reconcile issue trackers with the code or refactor a codebase; when the user asks for a refactor pass, a structural review of a codebase or a review of its naming conventions; or invokes /orchestrate.
 ---
 
 # Orchestrate
 
 This session is the **orchestrator**. It works with the owner (the user), plans the work, briefs workers, reviews what they hand back and decides. Workers do one kind of work, set by the mode. **Decisions, merges and releases come back to this session**, and the owner releases.
 
-Invocation: `/orchestrate <mode> <project…>`, optionally followed by notes for this session. Modes: `sweep`, `build`, `housekeep`. If no mode is given, infer it from the request; if two modes fit, ask.
+Invocation: `/orchestrate <mode> <project…>`, optionally followed by notes for this session. Modes: `sweep`, `build`, `housekeep`, `refactor`. If no mode is given, infer it from the request; if two modes fit, ask.
 
 The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the documents it points to decide where the tracker lives, where specs and plans go, how releases work and how commits and notes are written. Where they disagree with this skill, follow them. This skill decides only how the orchestration runs. Notes repos count only when the project's instructions point to them.
 
@@ -17,7 +17,7 @@ The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the doc
 
 1. **Read the instructions** of every project in scope. From them, find: the issue tracker, where specs and plans live, the test and check commands, the release procedure, where session notes go. If the project keeps session notes, read the last orchestration's notes for environment lessons (tooling that broke, permissions that were refused). If no tracker can be found, ask the owner where it is.
 2. **Check the request against reality** before planning: tracker state, released versions, open PRs and unmerged branches, whether a spec is already implemented, whether the same pass already ran, whether the documented check commands actually run. If the premise is stale, say so and propose what you think the owner meant. Items that look already fixed, impossible or stale go to the owner as proposals; don't close or relabel them yourself.
-3. **Open the mode** (section 2). In `sweep` and `housekeep`, run a brainstorming step on the points that are genuinely undecided, using a brainstorming skill if one is installed, otherwise inline. Use it to generate and weigh the options; its output becomes numbered questions in the first reply rather than a one-at-a-time dialogue or a design document. What an accepted decision or spec already settles is not reopened.
+3. **Open the mode** (section 2). In `sweep`, `housekeep` and `refactor`, run a brainstorming step on the points that are genuinely undecided, using a brainstorming skill if one is installed, otherwise inline. Use it to generate and weigh the options; its output becomes numbered questions in the first reply rather than a one-at-a-time dialogue or a design document. What an accepted decision or spec already settles is not reopened.
 4. **First reply:** what you found, the proposed fan-out (how many workers, each one's scope, what runs in parallel and what waits), and numbered questions, each with your default. Then keep working on everything that does not depend on the answers, but dispatch no worker before the owner has agreed the items and the fan-out.
 
 **Blockers to raise in the first reply, not work around:** no version control or no remote (no branches or PRs possible); no working test setup (setting one up touches shared files, so it goes to exactly one worker, after the owner's yes); a repo the work needs that isn't available.
@@ -44,6 +44,19 @@ The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the doc
 - Workers move items that have shipped, with proof, and add untracked work they find. Items that look stale, impossible or not needed are only proposed, as `needs a decision`. In the report, `done` means the tracker entry was corrected with evidence and `not an issue` means it was checked and is still right; report the `not an issue` items as a count.
 - A commit cited as evidence must be shown to exist on a branch or tag (`git branch --contains`, `git tag --contains`); notes can cite commits that never landed.
 - There are no PRs: the orchestrator reviews each project's tracker diff itself before committing.
+
+**refactor** — a structural cleanup that changes no behaviour. Two stages, with the owner's choice between them. Behaviour changes, rewrites and migrations are not refactors: they are a spec and a build.
+- **Survey (read-only).** First survey the project yourself: source files and their sizes, the manifest and tooling config, folder topology and naming patterns, and the test, typecheck and build commands, run on the base. No working tests is a blocker in this mode: without them, "no behaviour change" can't be shown.
+- Propose the survey fan-out in the first reply and dispatch it only on the owner's yes, like any worker. One read-only subagent per area (a directory, package or module), sized by files and lines, plus one cross-cutting worker for what no area can see: unused exports, import cycles, duplicates and naming that differs between areas. A small project gets one worker, or you survey it inline. Each survey worker's method (§3.6) is [refactor-checklist.md](refactor-checklist.md) in this skill's folder.
+- Merge the reports into the findings document the checklist describes, written where the project keeps specs, never at the repo root unless the project says so. Then bring the owner numbered questions: which findings to take, conventions the project hasn't settled, and every finding flagged `public` (which includes names stored outside the code, such as queued job paths, persisted keys and routes). The owner's choice approves the document as a spec. Nothing is implemented before it.
+- **Plan and implement.** From the approved findings, follow build: plan, audit, approval, workers, one fresh reviewer per PR. In place of build's contract-first task, public surface goes first: a renamed public name keeps the old one as a deprecated alias unless the owner says otherwise. Then:
+  - Characterisation tests come first where the code a change touches has thin coverage: written against the current code and passing on it.
+  - Batch by the files each change touches (every finding lists them). Batches on disjoint files run in parallel; batches that share files run one after another. A rename or move whose edits land in several batches' files is a batch of its own, and goes first.
+  - Never stack a branch on an unmerged PR. A batch that must wait starts from the main branch once the batch it waits for is merged, mid-run on the owner's go; a pure refactor leaves the main branch releasable. Rebase-merging rewrites commits, so a stacked branch conflicts, and workers can't force-push the fix.
+  - "Test-first" here means tests that pass before and after; no brief asks for a failing test. Each worker shows that the test, typecheck, lint and build commands pass on the base and on the branch with the same test count or more; that no snapshot, golden file or fixture changed, unless the owner agrees it only reflects a rename; and, for a published package, that the public API differs from the base only by the planned changes. A change that turns out to alter behaviour stops and comes back (§3.7).
+  - Moves and renames go in commits of their own, apart from any logic change.
+  - When parallel workers need the same local containers, ports or backends, the brief names which worker starts and stops each; the others reuse them and never remove what they didn't start.
+  - The reviewer's prompt (§5) puts behaviour changes first.
 
 **Across repos** (any mode): the repo that owns a contract goes first. Dependent repos build against its unreleased branch through a local link that is never committed, and their PRs stay drafts until it is released. The hand-off lists the release order.
 
@@ -106,3 +119,6 @@ An item without evidence is sent back to the worker.
 | Accepting "fixed" without proof | Evidence per item, or the report goes back (§4) |
 | Closing a stale item yourself | Propose it to the owner (§1.2) |
 | A worker merging or releasing "to save time" | Only the orchestrator, with the owner (§6) |
+| A failing test first in a refactor | Tests that pass before and after (§2 refactor) |
+| A branch cut from another worker's unmerged PR | Wait for the merge, then branch from main (§2 refactor) |
+| A refactor plan written at the repo root | The project's specs and plans location (§2 refactor) |

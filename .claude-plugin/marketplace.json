@@ -29,7 +29,7 @@
       "name": "orchestrate",
       "displayName": "orchestrate",
       "source": "./plugins/orchestrate",
-      "description": "Run one session as an orchestrator of sub-sessions across projects: sweep open issues, build from approved specs, or reconcile issue trackers with the code."
+      "description": "Run one session as an orchestrator of sub-sessions across projects: sweep open issues, build from approved specs, reconcile issue trackers with the code, or refactor a codebase with no behaviour change."
     }
   ]
 }
