@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-11
+
 ### Added
 - `orchestrate` 4.0.0: a fourth mode, `refactor`, for a structural cleanup that changes no behaviour. A read-only survey runs one subagent per area plus a cross-cutting one, using the checklist in `refactor-checklist.md` (refactor-pass's categories, plus public surface that includes names stored outside the code). The findings go where the project keeps specs, the owner chooses which to take, and the chosen findings follow build's path: plan, audit, workers batched by the files they touch, characterisation tests instead of failing tests, proof that behaviour is unchanged, and no branches stacked on unmerged PRs.
 
@@ -80,6 +82,7 @@ Initial release.
 - README documentation covering each skill/command, the workflow rationale, installation, and versioning.
 - MIT license.
 
+[4.0.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v4.0.0
 [3.1.1]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v3.1.1
 [3.1.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v3.1.0
 [3.0.0]: https://github.com/sayedhfatimi/claude-skills/releases/tag/v3.0.0
