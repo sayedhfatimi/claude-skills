@@ -20,12 +20,6 @@
       "description": "Audit a drafted implementation plan against the actual code before any code is written."
     },
     {
-      "name": "refactor-pass",
-      "displayName": "refactor-pass",
-      "source": "./plugins/refactor-pass",
-      "description": "Read-only structural review of a codebase, written up as REFACTOR_PLAN.md with a priority matrix."
-    },
-    {
       "name": "orchestrate",
       "displayName": "orchestrate",
       "source": "./plugins/orchestrate",
