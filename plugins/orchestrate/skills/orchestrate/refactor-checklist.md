@@ -5,12 +5,12 @@ Read this file only in `refactor` mode. The orchestrator gives it to every surve
 ## Conduct
 
 - **Read-only.** Survey workers change no file and write no report file: the report is their final message.
-- **Read your area's files in full.** Do not skim or sample. Outside your area, read only what you need to confirm or rule out a finding (callers, importers, other definitions of the same type).
+- **Read your area's files in full.** Do not skim or sample. Read its tests for what they cover and how the code is used; raise findings on tests only under E and H, or where a test blocks a source change. Outside your area, read only what you need to confirm or rule out a finding (callers, importers, other definitions of the same type).
 - **Be specific.** Every finding cites `file:line`. "Some functions have poor names" is not a finding; name the functions.
 - **Fact or judgement.** A clear break from the project's own convention, or something provably unused or duplicated, is a fact. Naming is partly taste: where a finding is a judgement call, say so.
 - **Respect existing conventions.** If the project consistently uses a pattern, even one you would not choose, flag *inconsistencies* with it, not the pattern itself. Recommend changing a convention only if it does harm (name collisions, misleading names). A convention the project hasn't settled goes to the owner as a question.
 - **Prove "unused" and "duplicate".** For an unused export, search the whole repo (source, tests, examples, scripts, code blocks in docs and README) and the package's entry points, and paste the search and its result. For a duplicate, quote both locations and say exactly how they differ.
-- **Tools are evidence, not verdicts.** Where the project has them, or they run without installing anything permanent (for example `knip` or `ts-prune` for unused exports, `madge` or `dpdm` for import cycles, `jscpd` for duplicates, the project's linter), use them, and paste the command and output. An export with no importers in the repo can still be public API.
+- **Tools are evidence, not verdicts.** Where the project has them, or they run without adding anything to the repo (a package runner's cache is fine; for example `knip` or `ts-prune` for unused exports, `madge` or `dpdm` for import cycles, `jscpd` for duplicates, the project's linter), use them, and paste the command and output. An export with no importers in the repo can still be public API, and a framework that calls code by path or name (registered functions, routes, handlers, generated APIs) makes it look unused to a tool that doesn't know the framework.
 - **Proportionality.** A three-file script gets a lighter pass than a sixty-file service. Group trivia into one finding ("five one-letter locals in `x.ts`: lines …").
 - **No refactoring.** Findings only.
 
@@ -73,7 +73,7 @@ Read this file only in `refactor` mode. The orchestrator gives it to every surve
 
 ### H · Dead code and the TODO catalogue
 
-- Exported functions, types or constants with no importers in the project.
+- Exported functions, types or constants with no importers in the project, and not reached through a package entry point or by the framework (see Conduct, tools).
 - Commented-out code blocks (code, not explanatory comments) to restore or delete.
 - Every `TODO`, `FIXME`, `HACK` and `XXX` comment, as a catalogue with `file:line` and the text, not as tasks.
 
@@ -81,7 +81,7 @@ Read this file only in `refactor` mode. The orchestrator gives it to every surve
 
 A finding that changes any of these is flagged `public`, whatever the category:
 
-- names and paths reachable from the package's entry points (exports, published types, a CLI's commands and flags);
+- names, paths and signatures reachable from the package's entry points (exports, published types and their shapes, a CLI's commands and flags);
 - **names stored outside the code**, which the compiler cannot see: function or job paths held in queued or scheduled work, persisted keys and enum values in a database or storage, routes and URLs, config and environment keys, event or message names;
 - names that tests or tooling bind to docs (a docs heading or a code block that a test requires to match the source).
 
@@ -89,7 +89,7 @@ Find these from the project itself (its manifest, framework, docs and tests); th
 
 ## Finding format
 
-One block per finding, numbered with the worker's prefix (`A1-01`, `A1-02`, …):
+One block per finding, numbered with the worker's prefix (`S1-01`, `S1-02`, … for area workers, `X-01` for the cross-cutting one, `S-01` for an inline survey):
 
 - **Category:** A–H.
 - **Location:** `file:line` at the base commit.
@@ -106,7 +106,7 @@ The survey report is the orchestrate worker report (§4), with these findings as
 
 ## The findings document
 
-The orchestrator merges the reports into one document, written where the project keeps specs (as a draft until the owner chooses), never `REFACTOR_PLAN.md` at the repo root unless the project's instructions say so. It removes duplicates found by more than one worker, keeps each finding's ID, and re-checks every "unused" claim and every high-impact finding itself.
+The orchestrator merges each report into one document as it lands, written where the project keeps specs (as a draft until the owner chooses) with the project's own note metadata (frontmatter, template), never `REFACTOR_PLAN.md` at the repo root unless the project's instructions say so. It removes duplicates found by more than one worker, keeps each finding's ID, and re-checks every "unused" claim and every high-impact finding itself.
 
 ```
 # Refactor survey: <project>
