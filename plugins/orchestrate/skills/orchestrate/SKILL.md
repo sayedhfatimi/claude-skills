@@ -1,13 +1,13 @@
 ---
 name: orchestrate
-description: Use when the user asks this session to orchestrate sub-sessions, side sessions or workers across one or more projects, for example to sweep open issues, build from approved specs, reconcile issue trackers with the code or refactor a codebase; when the user asks for a refactor pass, a structural review of a codebase or a review of its naming conventions; or invokes /orchestrate.
+description: Use when the user asks this session to orchestrate sub-sessions, side sessions or workers across one or more projects, for example to sweep open issues, build from approved specs, reconcile issue trackers with the code, refactor a codebase or review it for defects; when the user asks for a refactor pass, a structural review of a codebase or a review of its naming conventions (refactor); when the user asks for a code review, bug hunt or security review of a codebase or a PR (review); or invokes /orchestrate.
 ---
 
 # Orchestrate
 
 This session is the **orchestrator**. It works with the owner (the user), plans the work, briefs workers, reviews what they hand back and decides. Workers do one kind of work, set by the mode. **Decisions, merges and releases come back to this session**, and the owner releases.
 
-Invocation: `/orchestrate <mode> <project…>`, optionally followed by notes for this session. Modes: `sweep`, `build`, `housekeep`, `refactor`. If no mode is given, infer it from the request; if two modes fit, ask.
+Invocation: `/orchestrate <mode> <project…>`, optionally followed by notes for this session. Modes: `sweep`, `build`, `housekeep`, `refactor`, `review`. If no mode is given, infer it from the request; if two modes fit, ask. In `review`, a PR named in the request or the notes makes that PR the target instead of the codebase.
 
 The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the documents it points to decide where the tracker lives, where specs and plans go, how releases work and how commits and notes are written. Where they disagree with this skill, follow them. This skill decides only how the orchestration runs. Notes repos count only when the project's instructions point to them. User-level instructions (for example `~/.claude/CLAUDE.md`) count as the project's instructions too, which matters for a repo with no instruction file of its own.
 
@@ -17,7 +17,7 @@ The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the doc
 
 1. **Read the instructions** of every project in scope. From them, find: the issue tracker, where specs and plans live, the test and check commands, the release procedure, where session notes go. If the project keeps session notes, read the last orchestration's notes for environment lessons (tooling that broke, permissions that were refused). If no tracker can be found, ask the owner where it is.
 2. **Check the request against reality** before planning: tracker state, released versions, open PRs and unmerged branches, whether a spec is already implemented, whether the same pass already ran, whether the documented check commands actually run. If the premise is stale, say so and propose what you think the owner meant. Items that look already fixed, impossible or stale go to the owner as proposals; don't close or relabel them yourself.
-3. **Open the mode** (section 2). In `sweep`, `housekeep` and `refactor` (in `refactor`, at the gate after the survey; see §2), run a brainstorming step on the points that are genuinely undecided, using a brainstorming skill if one is installed, otherwise inline. Use it to generate and weigh the options; its output becomes numbered questions in the first reply rather than a one-at-a-time dialogue or a design document. What an accepted decision or spec already settles is not reopened.
+3. **Open the mode** (section 2). In `sweep`, `housekeep`, `refactor` and `review` (in `refactor` and `review`, at the gate after the survey; see §2), run a brainstorming step on the points that are genuinely undecided, using a brainstorming skill if one is installed, otherwise inline. Use it to generate and weigh the options; its output becomes numbered questions in the first reply rather than a one-at-a-time dialogue or a design document. What an accepted decision or spec already settles is not reopened.
 4. **First reply:** what you found, the proposed fan-out (how many workers, each one's scope, what runs in parallel and what waits), and numbered questions, each with your default. Then keep working on everything that does not depend on the answers, but dispatch no worker before the owner has agreed the items and the fan-out.
 
 **Blockers to raise in the first reply, not work around:** no version control or no remote (no branches or PRs possible); no working test setup (setting one up touches shared files, so it goes to exactly one worker, after the owner's yes); a repo the work needs that isn't available.
@@ -59,6 +59,14 @@ The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the doc
 - When workers need the same local containers, ports or backends, the brief names who starts each and who stops it (one worker, or you at the close); the others reuse them and never remove what they didn't start.
 - The reviewer's prompt (§5) puts behaviour changes first.
 
+**review** — find defects in standing code and file the ones the owner chooses. It fixes nothing and opens no branch or PR: fixing is a `sweep`, which can start from the issues review files.
+- **Target.** By default, the codebase as it stands at the main branch's head. If the owner names a PR, the target is that PR's diff, with the repo readable at the PR head; read outside the diff only to confirm or rule out a finding.
+- **Scope** comes from the notes: a focus (for example "security only") narrows the checklist's categories; a delta ("since v1.2", "since the last review") narrows the files to those changed since that commit. For "since the last review", the baseline is the base commit recorded in the last review document; if there is none, review the whole codebase and say so in the first reply.
+- **Survey (read-only)**, sized as in `refactor`: inline before the first reply for a small target (a few thousand lines or fewer, which includes most PRs), otherwise one subagent per area of roughly 2,000–6,000 source lines plus one cross-cutting worker for contracts between areas (shared types, queues, stored formats, auth across routes), dispatched on the owner's yes. Use an agent type that reads whole files and can run commands. The brief follows §3: Scope gives the area, the focus and the finding-ID prefix; Workspace names the base commit and a base worktree or scratch clone where its tools and reproductions run, nothing committed; the method is [review-checklist.md](review-checklist.md) in this skill's folder (give its path, or paste it if the worker can't read this folder); parts 8 and 10 become "read-only: no sub-sessions, no commits, no files outside the scratch worktree", and part 9 keeps its list. Run the documented test command on the base first: tests that don't run are not a blocker here, but say so in the first reply, because workers then can't confirm findings with a test.
+- **Check before the gate.** Merge each report as it lands, as the checklist's last sections describe. Every critical and high finding goes through the checklist's disproving pass, in a fresh agent; findings that fall are dropped and reported as a count with reasons. Spot-check the medium and low findings yourself. A finding with no failing scenario goes back to its worker (§4).
+- **Gate:** numbered questions on which findings to file, any severity you'd change, and findings that turn on what a spec meant. For a codebase target, the owner's choice is recorded in the findings document, and the chosen findings go into each project's tracker by its convention (one entry per finding, linking the document or a detail note), as the orchestrator's own edits to shared files (§5). For a PR target, the findings go to the owner in your message; nothing is posted to the PR or filed unless the owner says so.
+- **Close** (§6) is short: no checks to run with the owner and nothing to release. Steps 3–5 apply; in the final message, offer a `sweep` of the filed issues.
+
 **Across repos** (any mode): the repo that owns a contract goes first. Dependent repos build against its unreleased branch through a local link that is never committed, and their PRs stay drafts until it is released. The hand-off lists the release order.
 
 ## 3. Worker brief
@@ -82,7 +90,7 @@ Every worker gets a brief with these parts, in this order, in every mode. A work
 The worker's final message has these parts, in this order:
 
 1. **Summary:** one line with counts per state.
-2. **Per item:** state (`done` · `partly done` · `blocked` · `not an issue` · `can't tell` · `needs a decision`); evidence (commands with their results, the test that failed before and passes after (in `refactor`, the commands passing on base and branch), `file:line` at a commit); the change (branch, PR, commits). For `partly done`, say which part is done and what the rest needs.
+2. **Per item:** state (`done` · `partly done` · `blocked` · `not an issue` · `can't tell` · `needs a decision`); evidence (commands with their results, the test that failed before and passes after (in `refactor`, the commands passing on base and branch; in `review`, the failing scenario and how it was checked), `file:line` at a commit); the change (branch, PR, commits). For `partly done`, say which part is done and what the rest needs.
 3. **Calls made:** implementation decisions taken within scope.
 4. **Questions for the owner:** each answerable in a line, each with a recommendation.
 5. **Found beyond scope:** reported, not acted on.
@@ -123,3 +131,6 @@ An item without evidence is sent back to the worker.
 | A failing test first in a refactor | Tests that pass before and after (§2 refactor) |
 | A branch cut from another worker's unmerged PR | Wait for the merge, then branch from main (§2 refactor) |
 | A refactor findings document (e.g. `REFACTOR_PLAN.md`) at the repo root | Where the project keeps specs (§2 refactor) |
+| Fixing a finding during a review | File it; fixing is a sweep (§2 review) |
+| Filing a review finding with no failing scenario | Send it back to the worker (§4) |
+| Posting review findings on a PR unasked | Report them to the owner (§2 review) |
