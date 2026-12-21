@@ -2,12 +2,12 @@
 
 Read this file only in `review` mode. The orchestrator gives it to every survey worker as the method, and uses its last sections to check the findings and assemble the findings document.
 
-Review looks for defects: code that does the wrong thing, or will, under conditions it can meet. Structure and naming belong to `refactor`; a tracker that disagrees with the code belongs to `housekeep`.
+Review looks for defects: code that does the wrong thing, or will, under conditions it can meet. Structure and naming belong to `refactor`; a tracker that disagrees with the code belongs to `housekeep`. The category letters below are this checklist's own, not refactor's.
 
 ## Conduct
 
 - **Read-only.** Survey workers change no file, write no report file and fix nothing: the report is their final message. Where a check needs code to run (a reproduction, a tool), it runs in the base worktree or a scratch clone the brief names, and nothing written there is committed.
-- **Read your area's files in full.** Do not skim or sample. Follow a value or a call outside your area only as far as it takes to confirm or rule out a finding (callers, the definition of a type, the handler on the other side of a queue).
+- **Read your area's files in full.** Do not skim or sample. For a PR target, your area is the files the PR changes, read in full at the PR head, and the PR's description and linked issue or spec are its intent. Follow a value or a call outside your area only as far as it takes to confirm or rule out a finding (callers, the definition of a type, the handler on the other side of a queue).
 - **A finding is a failing scenario, not a smell.** Name the input, state or sequence of events, and what goes wrong: the wrong result, the crash, the leaked data, the lost write. "This could be fragile" is not a finding. If you can't construct the scenario, it isn't one; at most it is a question for the owner.
 - **Prove it as far as is cheap.** Trace the path with `file:line` at each step. Where the project's tests run and a test would show it in a few minutes, write one in the scratch worktree and paste the command and its failure. Mark each finding `confirmed` (shown failing, or the trace leaves no doubt) or `plausible` (the trace depends on something you couldn't check; say what).
 - **Respect what the project decided.** A behaviour its specs or recorded decisions chose on purpose is not a defect, even if you would choose differently. Code that contradicts them is (category F).
@@ -105,11 +105,11 @@ The survey report is the orchestrate worker report (§4), with these findings as
 
 ## Disproving pass
 
-The orchestrator gives every critical and high finding, after merging, to a fresh agent with only the finding, read access to the code at the same commit, and the scratch worktree. Its brief: try to show the finding is wrong. Look for a guard elsewhere, a caller that can't produce the input, a platform guarantee, or a spec that chose this behaviour. Where cheap, write a test that should fail if the finding is right and run it. It reports `stands` (with the failing test or the trace it confirmed), `falls` (with the reason) or `can't tell`. Findings that fall are dropped and counted in the document; `can't tell` keeps the finding, marked `plausible`.
+Once every report is merged, the orchestrator gives each critical and high finding to a fresh agent with the finding, read access to the code at the same commit, the scratch worktree, and the paths of the project's instruction files and of any spec or decision the finding touches. It is a check, not a worker: it gets this brief, not the worker brief. Its brief: try to show the finding is wrong. Look for a guard elsewhere, a caller that can't produce the input, a platform guarantee, or a spec that chose this behaviour. Where cheap, write a test that should fail if the finding is right and run it. It reports `stands` (with the failing test or the trace it confirmed), `falls` (with the reason) or `can't tell`. Findings that fall are dropped and counted in the document; `can't tell` keeps the finding, marked `plausible`.
 
 ## The findings document
 
-For a codebase target, the orchestrator merges each report into one document as it lands, written where the project keeps specs or reviews (as a draft until the owner chooses) with the project's own note metadata, never at the repo root unless the project says so. It removes duplicates found by more than one worker, keeps each finding's ID, re-checks every critical and high finding itself and records the disproving pass's result on each.
+For a codebase target, the orchestrator merges each report into one document as it lands, written where the project keeps specs or reviews (as a draft until the owner chooses) with the project's own note metadata, never at the repo root unless the project says so. It removes duplicates found by more than one worker, keeps each finding's ID, re-reads every critical and high finding itself (as well as the disproving pass) and records the pass's result on each.
 
 ```
 # Review: <project>
@@ -131,7 +131,7 @@ The count of findings that fell in the disproving pass, each ID with its one-lin
 | ID | Severity | Category | Confidence | Summary | Files touched |
 
 ## Owner's choice
-Filled in at the gate: the IDs filed (with their tracker entries), the IDs left, and the answers to the questions.
+Filled in at the gate: the IDs filed (with their tracker entries), the IDs left, any severity the owner changed (old → new), and the answers to the questions.
 ```
 
-For a PR target there is no document: the merged findings go to the owner in the orchestrator's message, in the same format and order, and nothing is posted to the PR or filed unless the owner says so.
+For a PR target there is no document: the summary, the findings, the dropped list and the priority table go to the owner in the orchestrator's message, in the same format and order, and nothing is posted to the PR or filed unless the owner says so.
