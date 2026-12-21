@@ -6,7 +6,7 @@ Review looks for defects: code that does the wrong thing, or will, under conditi
 
 ## Conduct
 
-- **Read-only.** Survey workers change no file, write no report file and fix nothing: the report is their final message. Where a check needs code to run (a reproduction, a tool), it runs in the base worktree or a scratch clone the brief names, and nothing written there is committed.
+- **Read-only.** Survey workers change no file, write no report file and fix nothing: the report is their final message. Where a check needs code to run (a reproduction, a tool), it runs in your own scratch worktree or clone that the brief names, and nothing written there is committed.
 - **Read your area's files in full.** Do not skim or sample. For a PR target, your area is the files the PR changes, read in full at the PR head, and the PR's description and linked issue or spec are its intent. Follow a value or a call outside your area only as far as it takes to confirm or rule out a finding (callers, the definition of a type, the handler on the other side of a queue).
 - **A finding is a failing scenario, not a smell.** Name the input, state or sequence of events, and what goes wrong: the wrong result, the crash, the leaked data, the lost write. "This could be fragile" is not a finding. If you can't construct the scenario, it isn't one; at most it is a question for the owner.
 - **Prove it as far as is cheap.** Trace the path with `file:line` at each step. Where the project's tests run and a test would show it in a few minutes, write one in the scratch worktree and paste the command and its failure. Mark each finding `confirmed` (shown failing, or the trace leaves no doubt) or `plausible` (the trace depends on something you couldn't check; say what).
@@ -94,7 +94,7 @@ One block per finding, numbered with the worker's prefix (`R1-01`, `R1-02`, … 
 
 - **Category:** A–H.
 - **Severity:** critical, high, medium or low.
-- **Location:** `file:line` at the base commit (or at the PR head, for a PR target).
+- **Location:** `file:line` at the commit under review (main's head, or the PR head).
 - **Scenario:** the input, state or sequence, and what goes wrong.
 - **Evidence:** the traced path with `file:line`, quoted lines, test or tool commands with their output.
 - **Confidence:** `confirmed` or `plausible`, and what's unchecked if plausible.
@@ -105,7 +105,7 @@ The survey report is the orchestrate worker report (§4), with these findings as
 
 ## Disproving pass
 
-Once every report is merged, the orchestrator gives each critical and high finding to a fresh agent with the finding, read access to the code at the same commit, the scratch worktree, and the paths of the project's instruction files and of any spec or decision the finding touches. It is a check, not a worker: it gets this brief, not the worker brief. Its brief: try to show the finding is wrong. Look for a guard elsewhere, a caller that can't produce the input, a platform guarantee, or a spec that chose this behaviour. Where cheap, write a test that should fail if the finding is right and run it. It reports `stands` (with the failing test or the trace it confirmed), `falls` (with the reason) or `can't tell`. Findings that fall are dropped and counted in the document; `can't tell` keeps the finding, marked `plausible`.
+Once every report is merged, the orchestrator gives each critical and high finding to a fresh agent with the finding, read access to the code at the same commit, a fresh scratch worktree of its own, and the paths of the project's instruction files and of any spec or decision the finding touches. It is a check, not a worker: it gets this brief, not the worker brief. Its brief: try to show the finding is wrong. Look for a guard elsewhere, a caller that can't produce the input, a platform guarantee, or a spec that chose this behaviour. Where cheap, write a test that should fail if the finding is right and run it. It reports `stands` (with the failing test or the trace it confirmed), `falls` (with the reason) or `can't tell`. Findings that fall are dropped and counted in the document; `can't tell` keeps the finding, marked `plausible`.
 
 ## The findings document
 
@@ -113,7 +113,7 @@ For a codebase target, the orchestrator merges each report into one document as 
 
 ```
 # Review: <project>
-> <date> · base <commit or version> · <focus, or "full"> · <delta since <commit>, or "whole codebase"> · <n> files read
+> <date> · commit <commit or version> under review · <focus, or "full"> · <delta since <commit>, or "whole codebase"> · <n> files read
 
 ## Summary
 2–4 sentences naming the most serious defects found.
