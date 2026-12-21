@@ -34,11 +34,22 @@ claude-skills/
 
 ## Plugins
 
+| Plugin | What it does | Needs |
+|---|---|---|
+| [`imagegen`](#imagegen) | Generates images with OpenAI's `gpt-image-2.6-sunburst` | `OPENAI_API_KEY` |
+| [`audit-plan`](#audit-plan) | Checks a drafted implementation plan against the real code before any code is written | — |
+| [`orchestrate`](#orchestrate) | Runs one session as an orchestrator of workers across projects, in five modes | Works best with a brainstorming skill and `audit-plan` |
+
 ### `imagegen`
 
-Generates images with OpenAI's `gpt-image-2.6-sunburst` model via the [Images API](https://platform.openai.com/docs/api-reference/images). Triggers only when you explicitly ask Claude to generate or refine an image. It deliberately ignores loose wording like "visualise", because every call is a paid API request.
+Generates images with OpenAI's `gpt-image-2.6-sunburst` model via the [Images API](https://platform.openai.com/docs/api-reference/images).
 
-**Prerequisite:** an `OPENAI_API_KEY`. You don't need to export it manually — `scripts/generate.py` resolves it in this order and stops at the first hit:
+- **Triggers** only when you explicitly ask Claude to generate or refine an image. It ignores loose wording like "visualise", because every call is a paid API request.
+- **No dependencies:** the script is pure Python 3 standard library, so there's nothing to `pip install`.
+
+#### API key
+
+You don't need to export `OPENAI_API_KEY` yourself. `scripts/generate.py` looks for it in this order and stops at the first hit:
 
 1. `IMAGEGEN_ENV_FILE` env var (explicit path to a `.env` file)
 2. `.env` in the current working directory
@@ -46,19 +57,23 @@ Generates images with OpenAI's `gpt-image-2.6-sunburst` model via the [Images AP
 4. `~/.env` in your home directory
 5. `OPENAI_API_KEY` already set in the environment
 
-**Parameters** (CLI flags on `generate.py`, also chosen automatically by the skill):
+#### Parameters
 
-| Parameter         | Flag         | Default     | Options                                              |
-|-------------------|--------------|-------------|------------------------------------------------------|
-| Size              | `--size`     | `1024x1024` | `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) |
-| Quality           | `--quality`  | `medium`    | `low`, `medium`, `high`                              |
-| Complexity        | `--complexity` | model default (`high`) | `low`, `medium`, `high` — planning before rendering |
-| Format            | `--format`   | `png`       | `png`, `jpeg`, `webp`                                |
-| Count             | `--n`        | `1`         | `1`–`10`                                             |
-| Background        | `--background` | `auto`    | `auto`, `transparent` (png/webp only), `opaque`     |
-| Output directory  | `--output-dir` | `.`       | any path                                            |
+CLI flags on `generate.py`, also chosen automatically by the skill:
 
-**Direct usage** (the skill normally runs this for you):
+| Parameter | Flag | Default | Options |
+|---|---|---|---|
+| Size | `--size` | `1024x1024` | `1024x1024`, `1536x1024` (landscape), `1024x1536` (portrait) |
+| Quality | `--quality` | `medium` | `low`, `medium`, `high` |
+| Complexity | `--complexity` | model default (`high`) | `low`, `medium`, `high` — planning before rendering |
+| Format | `--format` | `png` | `png`, `jpeg`, `webp` |
+| Count | `--n` | `1` | `1`–`10` |
+| Background | `--background` | `auto` | `auto`, `transparent` (png/webp only), `opaque` |
+| Output directory | `--output-dir` | `.` | any path |
+
+#### Direct usage
+
+The skill normally runs this for you:
 
 ```bash
 python plugins/imagegen/skills/imagegen/scripts/generate.py \
@@ -66,15 +81,42 @@ python plugins/imagegen/skills/imagegen/scripts/generate.py \
   --size 1024x1024 --quality medium --output-dir .
 ```
 
-It prints the saved paths as JSON, e.g. `{"saved": ["./image-20260527-150000.png"]}`. The script is pure Python 3 standard library — no `pip install` needed. See `plugins/imagegen/skills/imagegen/references/openai-images-api.md` for advanced parameters.
+It prints the saved paths as JSON, e.g. `{"saved": ["./image-20260527-150000.png"]}`. See [`references/openai-images-api.md`](plugins/imagegen/skills/imagegen/references/openai-images-api.md) for advanced parameters.
 
 ### `audit-plan`
 
-A general-purpose development skill — language- and stack-agnostic, usable on any codebase. Run it once a plan has been drafted and before any code is written. Claude reads the **exact implementation details** of every file, function and module the plan references — verifying the assumptions the plan made, confirming real type and interface shapes, signatures, exports, and dependencies. Because it's scoped to the regions that matter, it gets precision without pulling unnecessary code into context. The goal is to ensure the planned code will genuinely fit the codebase's architecture and contracts — not merely match the surface "vibe" of the surrounding code — and to revise the plan wherever an assumption turns out to be wrong, before a single line is written.
+Run it once a plan has been drafted and before any code is written. It works with any language or stack.
+
+- **What it reads:** the exact implementation of every file, function and module the plan references, and nothing else, so it gets precision without pulling unrelated code into context.
+- **What it checks:** the assumptions the plan made, and the real type and interface shapes, signatures, exports and dependencies.
+- **What it changes:** it revises the plan wherever an assumption turns out to be wrong, so the planned code fits the codebase's architecture and contracts rather than just looking like the code around it.
 
 ### `orchestrate`
 
-Turns one session into an orchestrator of sub-sessions (or subagents) across one or more projects, so a long hand-typed opening prompt becomes one line: `/orchestrate <mode> <project…>`, plus any notes for that day. Five modes: **sweep** closes open issues, **build** implements an approved spec (plan, `audit-plan`, then test-first tasks), **housekeep** reconciles issue trackers with the code, piloting one project before the rest, **refactor** runs a structural cleanup with no behaviour change: a read-only survey by area (naming, organisation, consolidation, types, imports, dead code, from [`refactor-checklist.md`](plugins/orchestrate/skills/orchestrate/refactor-checklist.md)), your choice of findings, then build's path with proof that behaviour is unchanged. Ask for a refactor pass or a structural review and it runs this mode. **review** finds defects in standing code (correctness, error handling, security, races, data integrity, drift from specs, test gaps, from [`review-checklist.md`](plugins/orchestrate/skills/orchestrate/review-checklist.md)) in a read-only survey, puts each serious finding to a fresh agent that tries to disprove it, and files the findings you choose in the project's tracker for a later sweep; point it at a PR and it reviews that PR's diff and reports to you instead. The orchestrator works with you and keeps every decision, merge and release; workers get one fixed brief shape (scope, what they may decide, the rule for starting sub-sessions, what they must never do) and hand back one fixed report shape with evidence per item. It is stack- and tracker-agnostic: it reads each project's own `CLAUDE.md` to find the tracker, plan location and release procedure, and those instructions override it. Works best with a brainstorming skill (e.g. superpowers) and `audit-plan` installed; without them it does the same steps inline.
+Turns one session into an orchestrator of sub-sessions (or subagents) across one or more projects, so a long hand-typed opening prompt becomes one line:
+
+```
+/orchestrate <mode> <project…> [notes for this session]
+```
+
+#### Modes
+
+| Mode | What it does | What you get |
+|---|---|---|
+| `sweep` | Closes open issues, test-first, batched so workers never touch the same files at once | One branch and PR per repo |
+| `build` | Implements an approved spec: plan, `audit-plan`, your approval, then test-first tasks with a review after each | One PR per repo |
+| `housekeep` | Reconciles issue trackers with the code, piloting one project before the rest | Corrected trackers, with evidence for each change |
+| `refactor` | A structural cleanup with no behaviour change: a read-only survey ([`refactor-checklist.md`](plugins/orchestrate/skills/orchestrate/refactor-checklist.md)), your choice of findings, then build's path with proof that behaviour is unchanged | A findings document, then PRs per batch |
+| `review` | Finds defects in standing code ([`review-checklist.md`](plugins/orchestrate/skills/orchestrate/review-checklist.md)); a fresh agent tries to disprove each serious finding before you see it. Fixes nothing. | The findings you choose, filed in the tracker for a later `sweep` |
+
+Without `/orchestrate`, it picks the mode from what you ask: "a refactor pass" or "a structural review" runs `refactor`; "a code review", "bug hunt" or "security review" runs `review`. Name a PR and `review` reviews that PR's diff and reports to you, posting and filing nothing unless you say so.
+
+#### How it runs
+
+- **You decide.** The orchestrator works with you and keeps every decision, merge and release. Nothing is dispatched before you agree the items and the fan-out.
+- **One brief, one report.** Every worker gets the same brief shape (scope, what it may decide, the rule for starting sub-sessions, what it must never do) and hands back the same report shape, with evidence for every item.
+- **Your project's rules win.** It reads each project's own `CLAUDE.md` to find the tracker, where plans go and how releases work, and those instructions override it. It is stack- and tracker-agnostic.
+- **Works best with** a brainstorming skill (e.g. superpowers) and `audit-plan` installed; without them it does the same steps inline.
 
 ## Installation
 
