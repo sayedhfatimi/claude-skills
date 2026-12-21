@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-21
+
 ### Added
 - `orchestrate` 4.1.0: a fifth mode, `review`, that finds defects in standing code (or in a PR's diff, when you name one) without fixing anything. A read-only survey sized like refactor's follows the new `review-checklist.md` (correctness, error handling, security, concurrency, data integrity, spec drift, test gaps, performance hazards); every finding needs a failing scenario, and critical and high findings go to a fresh agent that tries to disprove them. The owner chooses which findings to file, and they go into the project's tracker for a later sweep. For a PR target the findings are reported to the owner and nothing is posted or filed unasked.
 
