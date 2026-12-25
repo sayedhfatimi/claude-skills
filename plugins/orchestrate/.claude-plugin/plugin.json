@@ -1,6 +1,6 @@
 {
   "name": "orchestrate",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Run one session as an orchestrator of sub-sessions across projects: sweep open issues, build from approved specs, reconcile issue trackers with the code, refactor a codebase with no behaviour change, or review code for defects.",
   "author": {
     "name": "Sayed Hamid Fatimi"

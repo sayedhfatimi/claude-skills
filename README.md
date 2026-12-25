@@ -114,6 +114,7 @@ Without `/orchestrate`, it picks the mode from what you ask: "a refactor pass" o
 #### How it runs
 
 - **You decide.** The orchestrator works with you and keeps every decision, merge and release. Nothing is dispatched before you agree the items and the fan-out.
+- **Many fresh workers.** One worker per item, task, module or area rather than one worker carrying a batch, and a new worker for each new task, because a fresh context does better work than a full one. Work that touches the same files still runs one worker at a time.
 - **One brief, one report.** Every worker gets the same brief shape (scope, what it may decide, the rule for starting sub-sessions, what it must never do) and hands back the same report shape, with evidence for every item.
 - **Your project's rules win.** It reads each project's own `CLAUDE.md` to find the tracker, where plans go and how releases work, and those instructions override it. It is stack- and tracker-agnostic.
 - **Works best with** a brainstorming skill (e.g. superpowers) and `audit-plan` installed; without them it does the same steps inline.
