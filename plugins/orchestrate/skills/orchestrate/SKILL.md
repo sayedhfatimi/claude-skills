@@ -13,6 +13,8 @@ The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the doc
 
 **Scope of change:** the repos the owner names (or the project's repos, if none are named). Other repos the work depends on may be read; changing them needs the owner's yes.
 
+**Fan-out: many workers, each one fresh.** Prefer more workers to fewer: one per item, plan task, module or area, each with a self-contained brief, rather than one worker carrying a batch. A fresh worker does better work than one whose context is already full: a worker that has finished other tasks carries all of their context, anchors on its own earlier work and gets worse as its context fills, and fanning out keeps the detail out of this session's context too. So each new task goes to a new worker, never to one that has finished something else. Reuse a worker only for a direct follow-up to its own just-finished task (fixing the review findings on its own work is the usual case), and even then start a fresh one once its context is large. Reviewers are fresh every round (§5). Wide fan-out loosens none of the other rules: workers whose changes touch the same files still run one after another, never two at once in one branch or checkout, and every worker is dispatched only on the owner's yes to the fan-out (§1.4).
+
 ## 1. Start (every mode)
 
 1. **Read the instructions** of every project in scope. From them, find: the issue tracker, where specs and plans live, the test and check commands, the release procedure, where session notes go. If the project keeps session notes, read the last orchestration's notes for environment lessons (tooling that broke, permissions that were refused). If no tracker can be found, ask the owner where it is.
@@ -25,16 +27,16 @@ The project's own instructions win. Its `CLAUDE.md` (or `AGENTS.md`) and the doc
 ## 2. Modes
 
 **sweep** — close open issues.
-- Agree with the owner which items to take now and how they batch. Batch by repo and by the files they touch: workers that touch the same files run one after another, never in parallel. The fan-out fits the work: a single item gets a single worker.
+- Agree with the owner which items to take now and in what order. Each item gets a fresh worker of its own (Fan-out, above); items so tightly coupled that they must change together count as one item. Items that touch the same files run one after another, never in parallel; items on disjoint files run in parallel.
 - An item that changes a public contract (an interface, schema, API or published type) gets its shape settled with the owner before its worker starts. Record the settled shape where the project keeps plans or decisions, and take it through build's plan-and-audit path.
-- Workers start each item with a failing test (a reproduction for a bug, the new behaviour for an addition), make it pass, and open one branch and PR per repo.
+- Workers start each item with a failing test (a reproduction for a bug, the new behaviour for an addition) and make it pass. One PR per repo: each worker works on a branch of its own cut from the repo's PR branch, the orchestrator brings it onto the PR branch by rebase or cherry-pick (never a merge commit, so the PR branch stays linear), and the next worker in that repo starts from the PR branch's new head.
 
 **build** — implement an approved spec.
 - The spec must be approved. If it is a draft or missing, stop and say so. Build skips brainstorming even if a brainstorming skill says it must run: the approved spec is the design.
 - Questions the spec leaves open at contract level (a missing parameter, two readings of the behaviour, code it mentions that doesn't exist) go to the owner before the plan is approved, and the answers are recorded in the plan.
 - The orchestrator writes the plan, using a plan-writing skill if one is installed, where the project keeps plans (ask if it names no location). The plan's first task is the contract only: types, schemas, interfaces, validators. Logic comes after.
 - Audit the plan against the real code before any code is written: run `audit-plan` if installed, otherwise give a fresh agent the plan and the code and have it read every file the plan names and correct the plan. Fold the corrections in. Audit again if the owner's answers change the contract. Then get the owner's approval of the plan.
-- Workers implement task by task, test-first; after each task the worker has a fresh subagent review that task's diff against the plan. One PR per repo (in `refactor`, one per batch).
+- Each plan task goes to a fresh worker, test-first (tasks that edit the same lines in sequence may share one), with branches brought onto the PR branch as in sweep. After each task, a fresh reviewer checks that task's diff against the plan before it is brought onto the PR branch; the orchestrator starts the reviewer, so this doesn't depend on the worker having a subagent tool. One PR per repo (in `refactor`, one per batch).
 
 **housekeep** — reconcile issue trackers with the code.
 - Agree the scope with the owner: every item, or only what changed since the last pass. For a delta, each project's baseline is the commit or date of its last reconciled tracker; projects with no change since then get no worker.
@@ -80,7 +82,7 @@ Every worker gets a brief with these parts, in this order, in every mode. A work
 5. **Workspace:** the branch or worktree to use (never the main checkout), or "read-only on code", plus any non-code files the worker may edit and where. If the harness gives workers no worktree (for example when this session started outside a repo), tell the worker to create its own first.
 6. **How to work:** the mode's method from section 2.
 7. **Decisions:** "Implementation details are yours; list each call you made in your report. Anything that changes a public contract, behaviour beyond the item, or the scope comes back to me: stop that part, carry on with the rest, and put it in your report."
-8. **Delegation:** "Use subagents freely when the task needs them. Starting a sub-session of your own (for example for a fix needed in another repo) needs a proposal to me first: what you found, why it needs a sub-session, and what the fix involves. Wait for the yes."
+8. **Delegation:** "Use subagents freely when the task needs them, and prefer a fresh subagent for each separate piece of work to doing it all in your own context. Starting a sub-session of your own (for example for a fix needed in another repo) needs a proposal to me first: what you found, why it needs a sub-session, and what the fix involves. Wait for the yes."
 9. **Never:** merge, bump a version, tag, publish, deploy, or force-push (hand me the exact command instead); edit the tracker or other shared files unless they are listed in your scope; touch production or live services; settle a design question. (A changelog or changeset entry is part of the change only if the project's conventions put one in every PR.)
 10. **Notes and commits:** where your own notes go, per the project's instructions; if it names no location, your report is the record and you create no notes files. Commit only your own files, and only where the brief says you commit: in a checkout shared with other workers (for example a notes repo), the orchestrator commits by explicit path and workers commit nothing there.
 11. **Report:** the report shape in section 4, pasted in full.
@@ -102,6 +104,7 @@ An item without evidence is sent back to the worker.
 ## 5. While workers run
 
 - Review each report as it lands: evidence present for every item, changes only within scope, a spot-check of claims against the repo.
+- Work that follows a report (the next item, a new finding, the next task) goes to a fresh worker, not the one that just reported, unless it is that worker's direct follow-up (Fan-out, above).
 - For every PR, a **fresh reviewer** checks it before you accept it. Its prompt: the diff, the item or spec, and the owner's recorded decisions about it, nothing else; read-only, with the repo readable at the PR head; report each finding with severity, `file:line` and a concrete failing scenario, or "no findings".
 - Relay every sub-session proposal to the owner, with what was found, why, and what it involves.
 - Batch owner questions into one message, each with your recommendation.
@@ -121,6 +124,8 @@ An item without evidence is sent back to the worker.
 |---|---|
 | Fanning out on the literal request | Check it against the tracker and repos first (§1.2) |
 | Dispatching before the owner agrees the items | First reply, answers, then workers (§1.4) |
+| One worker carrying a batch of items or tasks | One fresh worker per item, task, module or area (Fan-out) |
+| Handing a new task to a worker that finished another | A fresh worker; reuse one only for its own direct follow-up (Fan-out) |
 | A different brief shape per worker | One template (§3) for every worker |
 | "If you find a better approach, use it" | Contract and behaviour changes come back (§3.7) |
 | Leaving out the delegation rule | Always in the brief (§3.8) |

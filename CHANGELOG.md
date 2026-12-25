@@ -6,6 +6,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- `orchestrate` 4.2.0: the orchestrator now prefers more workers to fewer: one fresh worker per item, plan task, module or area, and a new worker for each new task rather than one that has already finished something else (a worker is reused only for its own direct follow-up, such as fixing its review findings). In sweep and build, each worker has its own branch, which the orchestrator rebases onto the repo's single PR branch; build's per-task review is started by the orchestrator, so it no longer depends on the worker having a subagent tool. Files shared between items still mean one worker at a time.
+
 ## [4.1.0] - 2026-12-21
 
 ### Added
